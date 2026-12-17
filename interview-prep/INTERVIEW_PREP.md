@@ -1,6 +1,6 @@
-# Interview Preparation: KIK-V Linked Data Projects
+# Interview Preparation: Healthcare Linked Data Projects
 
-This document prepares you for a linked data / semantic modeling interview by grounding everything in your actual KIK-V projects. Use this as a reference to tell concrete stories about what you built, the problems you solved, and the technical choices you made.
+This document prepares you for a linked data / semantic modeling interview by grounding everything in your actual healthcare data-exchange projects. Use this as a reference to tell concrete stories about what you built, the problems you solved, and the technical choices you made.
 
 ---
 
@@ -28,9 +28,9 @@ Excel Indicator Reference (indicator_concepts_full.xlsx)
 
 **Key components:**
 - **Step 1**: Parses markdown frontmatter (title, YAML) + extracts links to OWL URIs from three sections:
-  - Concepts (owl:Class) — e.g., `[Final Balance](http://business.example.org/ontology#Invoice)`
-  - Relations (ObjectProperty) — e.g., `[part of](http://business.example.org/ontology#partOf)`
-  - Properties (DatatypeProperty) — e.g., `[hasAmount](http://business.example.org/ontology#hasAmount)`
+  - Concepts (owl:Class) — e.g., `[Closing balance](http://example.org/fin#ClosingBalance)`
+  - Relations (ObjectProperty) — e.g., `[part of](http://example.org/core#partOf)`
+  - Properties (DatatypeProperty) — e.g., `[hasMonetaryAmount](http://example.org/fin#hasMonetaryAmount)`
   
 - **Step 2**: Reads OWL files, extracts constraints (cardinality, range, domain, XSD types)
 
@@ -68,7 +68,7 @@ Excel Indicator Reference (indicator_concepts_full.xlsx)
 
 #### **The Problem**
 You have:
-- A relational Common Data Model (CDM) with 13 tables (Employee, ProjectAssignment, ClientProject, etc.)
+- A relational Common Data Model (CDM) with 13 tables (Employee, EmploymentAgreement, NursingProcess, etc.)
 - An OWL ontology describing healthcare/personnel/financial concepts
 - Multiple stakeholders (HR system users, project managers, finance team) who need to understand how relational tables map to semantic concepts
 
@@ -158,11 +158,11 @@ Validation Report (pass/fail per rule)
 CDM CSV Files + cdm-owl-mapping.csv
     ↓ csv_to_rdf_lib.py
 RDF Graph (rdflib Graph object)
-    ├─ Pattern: onz-zorg:medewerker{key}
-    │   a onz-g:Human
+    ├─ Pattern: care:employee{key}
+    │   a core:Human
     │   rdfs:label "{key}"
-    │   onz-g:hasDateOfBirth "{date}"^^xsd:date
-    ├─ Namespaces: onz-g, onz-pers, onz-fin, onz-zorg, onz-org
+    │   core:hasDateOfBirth "{date}"^^xsd:date
+    ├─ Namespaces: core, hr, fin, care, org
     └─ ~500 rows per table (configurable limit for dev)
     ↓
 Turtle Output (rdf_output.ttl) + Statistics (rdf_stats.json)
@@ -197,9 +197,9 @@ Turtle Output (rdf_output.ttl) + Statistics (rdf_stats.json)
    
    # For each row in CSV:
    individual = URIRef(f"{BIZ}employee{safe_local(key)}")
-   g.add((individual, RDF.type, ONZ_G.Human))
+   g.add((individual, RDF.type, CORE.Human))
    g.add((individual, RDFS.label, Literal(key)))
-   g.add((individual, ONZ_G.hasDateOfBirth, Literal(date_val, datatype=XSD.date)))
+   g.add((individual, CORE.hasDateOfBirth, Literal(date_val, datatype=XSD.date)))
    
    # Serialize to Turtle:
    g.serialize(destination="output.ttl", format="turtle")
@@ -211,18 +211,18 @@ Turtle Output (rdf_output.ttl) + Statistics (rdf_stats.json)
    - **vs. streaming tools**: rdflib loads graph in memory (fine for 500 rows per table); streaming tools needed only if datasets > GBs
 
 2. **Five parallel namespaces** for semantic domain coverage:
-   - `onz-g` (general): Human, hasDate, partOf, isAbout
-   - `onz-pers` (personnel): Werkovereenkomst, GewerktePeriode
-   - `onz-fin` (finance): EindSaldo, Grootboekpost, heeftGeldBedrag
-   - `onz-zorg` (care): VerpleegProcess, WlzIndicatie
-   - `onz-org` (organization): Vestiging, ZorgkantoorRegio
+   - `core` (general): Human, hasDate, partOf, isAbout
+   - `hr` (personnel): EmploymentAgreement, WorkedPeriod
+   - `fin` (finance): ClosingBalance, LedgerEntry, hasMonetaryAmount
+   - `care` (care): NursingProcess, LongTermCareIndication
+   - `org` (organization): Branch, CareFundRegion
 
 3. **Date parsing with fallback formats**:
    ```python
    for fmt in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y", "%Y-%m-%d"):
        try: return datetime.strptime(val, fmt).strftime("%Y-%m-%d")
    ```
-   - Data comes from AFAS (European format), some spreadsheets (ISO)
+   - Data comes from the HR/ERP system (European format), some spreadsheets (ISO)
    - Automatic detection without configuration
    
 4. **Row limits** (MAX_ROWS_PER_TABLE = 500):
@@ -233,7 +233,7 @@ Turtle Output (rdf_output.ttl) + Statistics (rdf_stats.json)
 - Designed validation rules mapping (CSV column → ontology constraint → SHACL-ready structure)
 - **Implemented CSV-to-Turtle conversion using rdflib** (designed data transformation pipeline, proper namespace binding, XSD type mapping)
 - Created dashboard UI for multi-stakeholder exploration (technical vs business views)
-- Integrated CSV date parsing robustness (handles AFAS European format, ISO, with/without timestamps)
+- Integrated CSV date parsing robustness (handles the HR/ERP system's European format, ISO, with/without timestamps)
 
 #### **Result & Impact**
 - Data stewards can run validation in seconds, see failures before data enters production
@@ -272,7 +272,7 @@ Turtle Output (rdf_output.ttl) + Statistics (rdf_stats.json)
 - Used in: linked data, knowledge graphs, cross-system integration, semantic web
 
 **Your experience:**
-- KIK-V project uses RDF for healthcare data integration
+- The healthcare data-exchange project uses RDF for healthcare data integration
 - Built ontologies with 25 OWL classes, validated instance data
 - SPARQL queries across multi-domain data
 
@@ -302,7 +302,7 @@ Turtle Output (rdf_output.ttl) + Statistics (rdf_stats.json)
 >
 > **XBRL (hierarchical/regulatory):** I've built financial taxonomies and instance documents. XBRL is XML-based and hierarchical—think of it like a formal chart of accounts with validation rules. You define a taxonomy (the structure), then create instances (financial statements) that conform to it. The power is in standardization: regulators and auditors know exactly what to expect.
 >
-> **RDF/OWL (graph-based/linked data):** My KIK-V project uses RDF for healthcare data integration. Here, everything is URIs and relationships. Instead of a fixed hierarchy, you have a graph where a healthcare worker can be linked to employment contracts, care processes, and financial data through shared URIs. This enables flexible, ad-hoc queries across domains.
+> **RDF/OWL (graph-based/linked data):** My healthcare data-exchange project uses RDF for healthcare data integration. Here, everything is URIs and relationships. Instead of a fixed hierarchy, you have a graph where a healthcare worker can be linked to employment contracts, care processes, and financial data through shared URIs. This enables flexible, ad-hoc queries across domains.
 >
 > **When I'd choose each:** XBRL for regulatory compliance where the structure is standardized globally (financial statements follow rules set by IASB). RDF for integration and discovery—when you need to combine data from different sources with different structures, or ask exploratory questions without predefining all relationships.
 
@@ -331,17 +331,17 @@ Use these to structure your answers when they ask "Tell me about RDF" or "How wo
 
 **In your work:**
 ```sparql
-onz-zorg:medewerker123 a onz-g:Human .
-onz-zorg:medewerker123 rdfs:label "123" .
-onz-zorg:medewerker123 onz-g:hasDateOfBirth "1985-03-15"^^xsd:date .
+care:employee123 a core:Human .
+care:employee123 rdfs:label "123" .
+care:employee123 core:hasDateOfBirth "1985-03-15"^^xsd:date .
 ```
-- **Subject**: URI like `http://purl.org/ozo/onz-zorg#medewerker123`
+- **Subject**: URI like `http://example.org/care#employee123`
 - **Predicate**: Property like `http://www.w3.org/2000/01/rdf-schema#label`
 - **Object**: Can be URI (linked data) or Literal with XSD type (`"1985-03-15"^^xsd:date`)
 
 **Why you chose it:**
 - Represents healthcare relationships naturally: staff member → has → date of birth, contract → part of → organization
-- Enables cross-system linking (AFAS data linked to ONS care data via shared individual URIs)
+- Enables cross-system linking (HR/ERP data linked to care-system data via shared individual URIs)
 - Flexible: add properties without schema migration
 
 ### RDFS (RDF Schema) & OWL (Web Ontology Language)
@@ -358,12 +358,12 @@ onz-zorg:medewerker123 onz-g:hasDateOfBirth "1985-03-15"^^xsd:date .
 
 **In your work:**
 ```turtle
-onz-fin:EindSaldo a owl:Class ;
+fin:ClosingBalance a owl:Class ;
     rdfs:label "End Balance"@en ;
     rdfs:comment "Final balance for a cost center at a given date"@en .
 
-onz-fin:heeftGeldBedrag a owl:DatatypeProperty ;
-    rdfs:domain onz-fin:EindSaldo ;
+fin:hasMonetaryAmount a owl:DatatypeProperty ;
+    rdfs:domain fin:ClosingBalance ;
     rdfs:range xsd:decimal ;
     rdfs:label "has money amount"@en .
 ```
@@ -379,18 +379,18 @@ onz-fin:heeftGeldBedrag a owl:DatatypeProperty ;
 2. **CONSTRUCT** — build new RDF from query results
 3. **ASK** — boolean check
 
-**Your indicator 18.1 query** (balance sheet):
+**Your balance-sheet indicator query**:
 ```sparql
-PREFIX onz-fin: <http://purl.org/ozo/onz-fin#>
-PREFIX onz-g: <http://purl.org/ozo/onz-g#>
-SELECT ?rubriek (SUM(?geld_bedrag) AS ?bedrag)
+PREFIX fin: <http://example.org/fin#>
+PREFIX core: <http://example.org/core#>
+SELECT ?category (SUM(?amount) AS ?total)
 WHERE {
-    ?rubriek a onz-fin:Grootboekrubriek ;
-             onz-g:hasDate ?date ;
-             onz-fin:heeftGeldBedrag ?geld_bedrag .
+    ?category a fin:LedgerCategory ;
+             core:hasDate ?date ;
+             fin:hasMonetaryAmount ?amount .
     FILTER (?date >= ?startdate && ?date <= ?enddate)
 }
-GROUP BY ?rubriek
+GROUP BY ?category
 ```
 
 **Why you use it:**
@@ -406,7 +406,7 @@ GROUP BY ?rubriek
 
 **Knowledge Graph** = Concrete instances of the ontology (your data)
 - Each row in CDM becomes RDF triples
-- "medewerker123 is-a Human with dateOfBirth 1985-03-15"
+- "employee123 is-a Human with dateOfBirth 1985-03-15"
 - Linked Data principle: URIs are unique, reusable across datasets
 
 **Why this structure matters:**
@@ -422,12 +422,12 @@ GROUP BY ?rubriek
 
 You haven't used RML/YARRRML explicitly, but you've built your own **declarative mapping approach**:
 
-**The KIK-V approach (cdm-owl-mapping.csv):**
+**The project's approach (cdm-owl-mapping.csv):**
 ```
 Source_Table | Source_Column | Target_Class | Target_Property | XSD_Type | Cardinality | Notes
-Medewerker   | MedewerkerId  | onz-g:Human  | onz-g:hasId     | xsd:string | 1..1 | Primary key
-Medewerker   | Geboortedatum | onz-g:Human  | onz-g:hasDateOfBirth | xsd:date | 0..1 | Optional
-Werkovereenkomst | WerkovereenkomstId | onz-pers:Werkovereenkomst | rdf:type | N/A | 1..1 | Class membership
+Employee   | EmployeeId  | core:Human  | core:hasId     | xsd:string | 1..1 | Primary key
+Employee   | DateOfBirth | core:Human  | core:hasDateOfBirth | xsd:date | 0..1 | Optional
+EmploymentAgreement | EmploymentAgreementId | hr:EmploymentAgreement | rdf:type | N/A | 1..1 | Class membership
 ```
 
 **Compared to RML:**
@@ -435,18 +435,18 @@ Werkovereenkomst | WerkovereenkomstId | onz-pers:Werkovereenkomst | rdf:type | N
 @prefix rml: <http://semweb.mmlab.be/ns/rml#> ;
 @prefix rr: <http://www.w3.org/ns/r2rml#> ;
 
-<#MedewerkerMap>
+<#EmployeeMap>
     rml:logicalSource [
-        rml:source "Medewerker.csv" ;
+        rml:source "Employee.csv" ;
         rml:referenceFormulation ql:CSV
     ] ;
     rr:subjectMap [
-        rr:template "http://purl.org/ozo/onz-g#Human/{MedewerkerId}"
+        rr:template "http://example.org/core#Human/{EmployeeId}"
     ] ;
     rr:predicateObjectMap [
-        rr:predicate onz-g:hasDateOfBirth ;
+        rr:predicate core:hasDateOfBirth ;
         rr:objectMap [
-            rml:reference "Geboortedatum" ;
+            rml:reference "DateOfBirth" ;
             rr:datatype xsd:date
         ]
     ] .
@@ -458,7 +458,7 @@ Werkovereenkomst | WerkovereenkomstId | onz-pers:Werkovereenkomst | rdf:type | N
 - Integrates directly into your pipeline (read → validate → generate)
 
 **When you'd consider RML/YARRRML:**
-- Complex join conditions (e.g., "link Medewerker to Werkovereenkomst when dates overlap")
+- Complex join conditions (e.g., "link Employee to EmploymentAgreement when dates overlap")
 - Hierarchical XML/JSON sources
 - Need portability to other systems
 
@@ -472,13 +472,13 @@ Werkovereenkomst | WerkovereenkomstId | onz-pers:Werkovereenkomst | rdf:type | N
 **Example SHACL shape** (your data should have):
 ```turtle
 PREFIX sh: <http://www.w3.org/ns/shacl#> ;
-PREFIX onz-g: <http://purl.org/ozo/onz-g#> ;
+PREFIX core: <http://example.org/core#> ;
 
 <#HumanShape>
     a sh:NodeShape ;
-    sh:targetClass onz-g:Human ;
+    sh:targetClass core:Human ;
     sh:property [
-        sh:path onz-g:hasDateOfBirth ;
+        sh:path core:hasDateOfBirth ;
         sh:datatype xsd:date ;
         sh:minCount 1 ;  # mandatory
         sh:maxCount 1 ;  # exactly one
@@ -496,13 +496,13 @@ Currently you validate **before** RDF conversion:
 class CSVValidator:
     def check_mandatory_fields(self, df, mapping):
         # For each class, check all mandatory properties exist
-        # Example: onz-g:Human must have rdfs:label and onz-g:hasDateOfBirth
+        # Example: core:Human must have rdfs:label and core:hasDateOfBirth
         
     def check_foreign_keys(self, tables):
-        # Medewerker.id must exist in Werkovereenkomst.MedewerkerId
+        # Employee.id must exist in EmploymentAgreement.EmployeeId
         
     def check_date_sequences(self, df):
-        # Werkovereenkomst.start_date <= Werkovereenkomst.end_date
+        # EmploymentAgreement.start_date <= EmploymentAgreement.end_date
         
     def check_datatypes(self, df, mapping):
         # If XSD type is xsd:date, try to parse as date
@@ -532,15 +532,15 @@ class CSVValidator:
 ## Part 5: Practical Engineering Experience
 
 ### APIs & Integrations
-**AFAS ERP Integration** (`afas_load.py`):
+**HR/ERP system integration** (`erp_load.py`):
 - REST API with pagination (`skip`, `take`)
 - Bearer token authentication
 - Robust error handling: retry logic, chunk size tuning
 - Stores in SQL Server via SQLAlchemy
 
 ```python
-url = f"https://{klantnummer}.rest.afas.online/ProfitRestServices/connectors/{connector}"
-headers = {'Authorization': f'AfasToken {AfasToken}'}
+url = f"https://{tenant_id}.erp.example.com/api/connectors/{connector}"
+headers = {'Authorization': f'Bearer {api_token}'}
 response = requests.get(url, params={'skip': skip, 'take': 1000})
 ```
 
@@ -567,19 +567,19 @@ from rdflib import Graph, Literal, Namespace, RDF, RDFS, XSD, URIRef
 
 # Build graph from CSV rows
 g = Graph()
-g.bind("onz-g", ONZ_G)
-g.bind("onz-fin", ONZ_FIN)
+g.bind("core", CORE)
+g.bind("fin", FIN)
 
 for idx, row in df.iterrows():
     # Create individual URI
-    uri = URIRef(f"{ONZ_ZORG}medewerker{safe_local(row['key'])}")
+    uri = URIRef(f"{CARE}employee{safe_local(row['key'])}")
     
     # Add type
-    g.add((uri, RDF.type, ONZ_G.Human))
+    g.add((uri, RDF.type, CORE.Human))
     
     # Add properties with proper type casting
-    if row['geboortedatum']:
-        g.add((uri, ONZ_G.hasDateOfBirth, Literal(date_val, datatype=XSD.date)))
+    if row['date_of_birth']:
+        g.add((uri, CORE.hasDateOfBirth, Literal(date_val, datatype=XSD.date)))
 
 # Output Turtle
 g.serialize("output.ttl", format="turtle")
@@ -595,10 +595,10 @@ g.serialize("output.ttl", format="turtle")
 **Your workspace structure suggests:**
 - Multiple pipeline versions (`owl-pipeline-versions/runs/`)
 - Semantic versioning for ontology (1.3.2 → 1.3.4 → 2.0.0)
-- Separate branches per data source (AFAS, ONS, SDB)
+- Separate branches per data source (HR/ERP, care, payroll)
 
 **How you'd describe this:**
-> We use git to track ontology versions and pipeline code. Each data source (AFAS, care system, finance system) has its own extraction pipeline. We version the ontology semantically (major.minor.patch), so when business rules change, we can:
+> We use git to track ontology versions and pipeline code. Each data source (HR/ERP system, care system, finance system) has its own extraction pipeline. We version the ontology semantically (major.minor.patch), so when business rules change, we can:
 > 1. Create new ontology version
 > 2. Run the pipeline with old + new versions in parallel
 > 3. Validate both outputs
@@ -618,7 +618,7 @@ On every git push to main:
   6. Generate validation report for data stewards
 ```
 
-Tools you might use: Azure Pipelines (aligns with KIK-V's ecosystem), GitHub Actions, or Jenkins.
+Tools you might use: Azure Pipelines (aligns with the project's ecosystem), GitHub Actions, or Jenkins.
 
 ### Documentation
 **Your current documentation:**
@@ -721,10 +721,10 @@ Tools you might use: Azure Pipelines (aligns with KIK-V's ecosystem), GitHub Act
 - [ ] **Re-read your three project stories** and practice the 5–7 min version without notes
 - [ ] **Refresh SPARQL syntax** — scan your indicator 18.1 query, understand the WHERE clause
 - [ ] **Prepare XSD types** — memorize 5 common ones (string, date, decimal, boolean, integer)
-- [ ] **Review namespace prefixes** — onz-g (general), onz-pers (personnel), onz-fin (finance), onz-zorg (care)
+- [ ] **Review namespace prefixes** — core (general), hr (personnel), fin (finance), care (care)
 - [ ] **Prepare 1–2 questions from Part 6** that genuinely interest you
 - [ ] **Think about failure/challenge** — prepare to answer "Tell me about a time you had to debug a complex mapping issue"
-  - Example: "We had date parsing failures from AFAS using European format; I built a fallback parser that tries multiple formats, and added tests for edge cases."
+  - Example: "We had date parsing failures from the HR/ERP system in European format; I built a fallback parser that tries multiple formats, and added tests for edge cases."
 - [ ] **Bring your laptop** — offer to show code if the conversation goes technical
 - [ ] **Be honest about gaps** — if they ask about SHACL or RML and you haven't used it, say so clearly and show you understand the concepts
 
@@ -739,7 +739,7 @@ When you show your Streamlit dashboard live, expect questions like these:
 **Q1: "Why did you choose a 3-layer architecture (Raw → Stage → DWH) instead of direct CSV → OWL mapping?"**
 
 **A:** Separation of concerns. If I go direct, every error in CSV mapping breaks the entire pipeline. With three layers:
-- **Raw → Stage**: Cleans data, handles date parsing variations (AFAS uses DD/MM/YYYY, Excel uses ISO, some dates have timestamps). Catches ~30% of errors here.
+- **Raw → Stage**: Cleans data, handles date parsing variations (the HR/ERP system uses DD/MM/YYYY, Excel uses ISO, some dates have timestamps). Catches ~30% of errors here.
 - **Stage → DWH**: Applies business logic (calculate FTE from hours, validate contract overlaps). This is where I catch referential integrity issues.
 - **DWH → RDF**: Now the data is clean. I can map to OWL with confidence.
 
@@ -764,15 +764,15 @@ When you show your Streamlit dashboard live, expect questions like these:
 
 **A:** Every CSV field has a row in `cdm-owl-mapping.csv`:
 ```
-CDM_TABLE=Medewerker | CDM_FIELD=geboortedatum | CLASS=onz-g:Human | PROPERTY=onz-g:hasDateOfBirth | XSD_TYPE=xsd:date
+CDM_TABLE=Employee | CDM_FIELD=date_of_birth | CLASS=core:Human | PROPERTY=core:hasDateOfBirth | XSD_TYPE=xsd:date
 ```
 
 When I load a CSV row:
-1. Read `Medewerker.geboortedatum` = "15/03/1985"
+1. Read `Employee.date_of_birth` = "15/03/1985"
 2. Parse using format detection (DD/MM/YYYY → YYYY-MM-DD)
 3. Validate: Is this a valid date? Is it in the future (error)? → produces pass/fail
-4. Map to RDF triple: `onz-zorg:medewerker123 onz-g:hasDateOfBirth "1985-03-15"^^xsd:date`
-5. In DWH SQL Server, the column `Medewerker.geboortedatum` has a NOT NULL DATE constraint (derived from ontology cardinality)
+4. Map to RDF triple: `care:employee123 core:hasDateOfBirth "1985-03-15"^^xsd:date`
+5. In DWH SQL Server, the column `Employee.date_of_birth` has a NOT NULL DATE constraint (derived from ontology cardinality)
 
 **If something fails in production**, I can trace it:
 - "Why did 500 records fail validation?" → Check `cdm_owl_mapping.csv` for that field's constraints → Check the ontology definition → Understand the business rule → Fix the data or adjust the rule
@@ -786,14 +786,14 @@ When I load a CSV row:
 **A:** A spreadsheet is prose. OWL is machine-readable.
 
 **With OWL:**
-- I can write SPARQL queries: "What properties must every `onz-g:Human` have?"
+- I can write SPARQL queries: "What properties must every `core:Human` have?"
 - I can infer: "If class B inherits from class A, then B must also satisfy A's constraints"
 - I can validate automatically: "Does this record have all mandatory properties?"
 - I can generate artifacts: "Create a SQL Server DDL script from the ontology"
 
 **With a spreadsheet:**
 - I need to manually update the schema every time business rules change
-- No way to detect inconsistencies (e.g., "I documented that Medewerker needs a birth date, but nobody validated this")
+- No way to detect inconsistencies (e.g., "I documented that Employee needs a birth date, but nobody validated this")
 - Manual reconciliation between documentation and implementation
 
 **Business impact**: OWL enables **single source of truth**. When a business analyst changes an indicator requirement, the ontology changes → validation rules update → CDM schema updates → all downstream systems automatically use the new rule.
@@ -802,12 +802,12 @@ When I load a CSV row:
 
 **Q5: "How do you resolve conflicts when you have 4–5 versions of the ontology in parallel?"**
 
-**A:** We maintain a version matrix. Each profile (ZK vs IGJ) may need different constraints:
+**A:** We maintain a version matrix. Each profile (CareFund vs HealthAudit) may need different constraints:
 
 | Class | v1.3.2 | v1.3.4 | v2.0.0 |
 |-------|--------|--------|--------|
-| onz-g:Human | Required: birth date | Required: birth date | Required: birth date + nationality |
-| onz-pers:Werkovereenkomst | 1..1 contract per employee | 0..* contracts (to allow multi-hires) | 0..* contracts |
+| core:Human | Required: birth date | Required: birth date | Required: birth date + nationality |
+| hr:EmploymentAgreement | 1..1 contract per employee | 0..* contracts (to allow multi-hires) | 0..* contracts |
 
 When merging:
 - **Conservative approach**: Validation passes v1.3.2 BUT also passes all older versions. This ensures backward compatibility.
@@ -820,10 +820,10 @@ We use **conservative** in healthcare because legacy data must stay valid.
 **Q6: "What's the relationship between an OWL class and a CDM table? Are they 1:1?"**
 
 **A:** No, often many-to-many:
-- **One table → multiple classes**: CDM table `Medewerker` maps to `onz-g:Human` (general), `onz-pers:ZorgverlenerFunctie` (if they're a caregiver), `onz-org:Vestiging` (if they're a location manager). A person can play multiple roles.
-- **Multiple tables → one class**: The OWL class `onz-pers:Werkovereenkomst` (employment contract) might come from multiple tables in CDM: `Werkovereenkomst` (base), `WerkovereenkomstAfspraak` (amendments), `ContractOmvang` (hours). We denormalize these in RDF.
+- **One table → multiple classes**: CDM table `Employee` maps to `core:Human` (general), `hr:CareProviderRole` (if they're a caregiver), `org:Branch` (if they're a location manager). A person can play multiple roles.
+- **Multiple tables → one class**: The OWL class `hr:EmploymentAgreement` (employment contract) might come from multiple tables in CDM: `EmploymentAgreement` (base), `EmploymentTerms` (amendments), `ContractSize` (hours). We denormalize these in RDF.
 
-**This is the key insight of linked data**: Don't force a 1:1 mapping. Let the graph structure represent reality. A person is both a Human and a Caregiver; a contract is both a Werkovereenkomst and a set of Afspraken. Each role has different properties.
+**This is the key insight of linked data**: Don't force a 1:1 mapping. Let the graph structure represent reality. A person is both a Human and a Caregiver; a contract is both an EmploymentAgreement and a set of Afspraken. Each role has different properties.
 
 ---
 
@@ -831,9 +831,9 @@ We use **conservative** in healthcare because legacy data must stay valid.
 
 **A:** Flag them as warnings, not errors.
 
-**Example**: The OWL ontology defines `onz-zorg:CarePlan`, but our current CDM doesn't extract care plans from the source system. In validation:
+**Example**: The OWL ontology defines `care:CarePlan`, but our current CDM doesn't extract care plans from the source system. In validation:
 - Don't fail the entire indicator
-- Log: "Warning: onz-zorg:CarePlan has no data source"
+- Log: "Warning: care:CarePlan has no data source"
 - Stakeholders see this in the dashboard and decide: "Do we need to add CarePlan extraction, or is the indicator still valid without it?"
 
 **Why this matters**: In healthcare, you often have aspirational ontologies (e.g., "Ideally we'd track care plans") that don't match current systems. OWL lets you document the ideal state while validating against the real state.
@@ -857,7 +857,7 @@ Dashboard separates these visually. The data steward decides what to do based on
 
 **A:** Depends on failure type:
 - **Parsing errors** (15% of failures): Date format "01-01-2023" can't parse → build better parser, add test case
-- **Referential errors** (70% of failures): Person ID 12345 in Werkovereenkomst doesn't exist in Medewerker → upstream data quality issue, escalate to source system owner
+- **Referential errors** (70% of failures): Person ID 12345 in EmploymentAgreement doesn't exist in Employee → upstream data quality issue, escalate to source system owner
 - **Business rule violations** (15% of failures): Contract end date before start date → data entry error, data steward corrects in source system
 
 **Process**: 
@@ -875,7 +875,7 @@ Dashboard separates these visually. The data steward decides what to do based on
 **A:** Rules are written in collaboration with stakeholders.
 
 **Example workflow**:
-1. Ontology says: "Birth date is mandatory for onz-g:Human"
+1. Ontology says: "Birth date is mandatory for core:Human"
 2. We run validation, find 50 records with missing birth dates
 3. Data steward says: "Those 50 are non-human individuals (organizations, departments). They shouldn't have birth dates."
 4. We refine the rule: "Birth date is mandatory only if Human.type = 'Person', not if type = 'Organization'"
@@ -929,7 +929,7 @@ for cls_uri in g.subjects(RDF.type, OWL.Class):
 ```
 
 **Challenges faced**:
-1. **Namespace handling**: Same class defined in multiple namespaces (e.g., `onz-pers:Human` vs `onz-g:Human`). Solution: Standardize on a primary namespace in the ontology; mark alternates as aliases.
+1. **Namespace handling**: Same class defined in multiple namespaces (e.g., `hr:Human` vs `core:Human`). Solution: Standardize on a primary namespace in the ontology; mark alternates as aliases.
 2. **Cardinality representation**: OWL uses different patterns (some use `minCardinality`, some use `Restriction` + `onProperty`). Solution: Normalize during extraction.
 3. **Inheritance chains**: A property is defined on a parent class; child class inherits it. Solution: Recursively walk the inheritance tree and aggregate constraints.
 4. **Multiple file versions**: Ontology spread across multiple TTL files. Solution: Load all into a single graph before querying.
@@ -962,9 +962,9 @@ for cls_uri in g.subjects(RDF.type, OWL.Class):
 **Our approach**:
 ```python
 def mint_uri(table_name, primary_key):
-    # Example: Medewerker.MedewerkerId = "123" → onz-zorg:medewerker123
+    # Example: Employee.EmployeeId = "123" → care:employee123
     local_name = f"{table_name.lower()}{safe_local(primary_key)}"
-    return URIRef(f"{ONZ_ZORG}{local_name}")
+    return URIRef(f"{CARE}{local_name}")
 
 def safe_local(s):
     # Remove special characters that break URIs
@@ -973,8 +973,8 @@ def safe_local(s):
 
 # In CSV conversion loop:
 for idx, row in df.iterrows():
-    uri = mint_uri("Medewerker", row["MedewerkerId"])  # onz-zorg:medewerker123
-    g.add((uri, RDF.type, ONZ_G.Human))
+    uri = mint_uri("Employee", row["EmployeeId"])  # care:employee123
+    g.add((uri, RDF.type, CORE.Human))
     g.add((uri, RDFS.label, Literal(row["Voornaam"] + " " + row["Achternaam"])))
 ```
 
@@ -983,7 +983,7 @@ for idx, row in df.iterrows():
 - **Stability**: If the record is updated, the URI stays the same. RDF graphs can be merged without collision.
 - **Linking**: If two systems both know about person 123, they can link using the same URI.
 
-**Challenge**: What if primary key changes (e.g., employee renumbered from 123 to 456)? Solution: Track old IDs as alternate identifiers in RDF: `onz-zorg:medewerker456 owl:sameAs onz-zorg:medewerker123`
+**Challenge**: What if primary key changes (e.g., employee renumbered from 123 to 456)? Solution: Track old IDs as alternate identifiers in RDF: `care:employee456 owl:sameAs care:employee123`
 
 ---
 
@@ -1002,7 +1002,7 @@ for idx, row in df.iterrows():
 **Optimization**:
 - Pre-filter to subset of rules (e.g., only check rules for this indicator's classes) → 2–3 rules at a time instead of 164
 - Batch validation in chunks (1000 records at a time) → better caching
-- Parallelize by table (Medewerker validation independent of Werkovereenkomst) → 3–4x speedup
+- Parallelize by table (Employee validation independent of EmploymentAgreement) → 3–4x speedup
 
 **Scaling**: At 1M records, we'd need to move to a dedicated validation engine (Apache Spark, DuckDB for SQL-based checks, or a proper semantic database). But for current volumes, Python is fine.
 
@@ -1015,14 +1015,14 @@ for idx, row in df.iterrows():
 **A:** Imbalance suggests weakness or over-engineering.
 
 **Example from your dashboard**:
-- `onz-pers:Werkovereenkomst` has 12 rules (heavily constrained)
-- `onz-pers:Medewerker` has 3 rules (loosely constrained)
+- `hr:EmploymentAgreement` has 12 rules (heavily constrained)
+- `hr:Employee` has 3 rules (loosely constrained)
 
 **Interpretation**:
-- If Werkovereenkomst is actually more complex than Medewerker (yes—it has dates, FTE, department, etc.), 12 vs 3 makes sense
-- If Medewerker should also be complex (e.g., must have nationality, date of birth, etc.), then 3 rules is a **gap**. We're under-validating.
+- If EmploymentAgreement is actually more complex than Employee (yes—it has dates, FTE, department, etc.), 12 vs 3 makes sense
+- If Employee should also be complex (e.g., must have nationality, date of birth, etc.), then 3 rules is a **gap**. We're under-validating.
 
-**Action**: Talk to stakeholders: "Medewerker only has 3 rules. Should we add constraints for nationality, medical certifications, insurance?"
+**Action**: Talk to stakeholders: "Employee only has 3 rules. Should we add constraints for nationality, medical certifications, insurance?"
 
 ---
 
@@ -1049,7 +1049,7 @@ for idx, row in df.iterrows():
 
 ---
 
-**Q18: "In the 'Workforce & Care' dashboard, you show active contracts and FTE per Vestiging. How did you compute 'active'?"**
+**Q18: "In the 'Workforce & Care' dashboard, you show active contracts and FTE per Branch. How did you compute 'active'?"**
 
 **A:** Active at a reference date (usually today or quarter end):
 ```python
@@ -1062,7 +1062,7 @@ active = (contract.start_date <= reference_date) AND
 # If part-time 18 hours/week, that's 0.5 FTE
 fte_per_contract = hours_per_week / 36.0
 
-# Total FTE per Vestiging:
+# Total FTE per Branch:
 total_fte = SUM(fte_per_contract) for all active contracts at this location
 ```
 
@@ -1087,7 +1087,7 @@ total_fte = SUM(fte_per_contract) for all active contracts at this location
 
 **Care Coordinators** (secondary users):
 - Care delivery staff; use "Workforce & Care" tab to see staffing levels
-- They care about: "How many nurses are active today? Which Vestigingen are understaffed?"
+- They care about: "How many nurses are active today? Which Branches are understaffed?"
 
 **Technical teams** (tertiary users):
 - Use "OWL Rules" and "Field Mapping" tabs to debug mappings
@@ -1139,7 +1139,7 @@ total_fte = SUM(fte_per_contract) for all active contracts at this location
 - **First attempt**: Only CSV validation. But it missed semantic errors. Example: "Contract must have at least one linked work agreement." This requires joining two tables—hard to check in a single row.
 - **Solution**: Two-stage validation.
   - Stage 1 (CSV): Fast checks (mandatory fields, datatypes, FK existence)
-  - Stage 2 (RDF): Slower checks (semantic constraints like "Contract must have at least one Afspraak")
+  - Stage 2 (RDF): Slower checks (semantic constraints like "Contract must have at least one Terms")
 
 **Result**: Validation completes in 5 seconds for full dataset, catches ~95% of errors in Stage 1, remaining 5% in Stage 2.
 
@@ -1203,7 +1203,7 @@ The hash is deterministic (so the same person always gets the same hash) but non
 
 **Fallback 2** (1 minute): Run the validation script directly in Python, print results to console:
 ```bash
-python validate_csv.py --input data/Medewerker.csv --rules cdm-owl-mapping.csv
+python validate_csv.py --input data/Employee.csv --rules cdm-owl-mapping.csv
 # Output: Validation complete. 500 records checked. 25 failures.
 ```
 
@@ -1236,7 +1236,7 @@ So even if Streamlit fails, I can demonstrate the same insights three other ways
 
 ## Final Thoughts
 
-You have **real, substantive work** to talk about. The KIK-V projects show:
+You have **real, substantive work** to talk about. The healthcare data-exchange projects show:
 - **Problem-solving**: You take ambiguous requirements (indicators in markdown) and turn them into formal semantic systems
 - **Technical depth**: You understand RDF, OWL, SPARQL, data validation, API integration, type systems
 - **Stakeholder skills**: You build dashboards that both data stewards and architects can use
