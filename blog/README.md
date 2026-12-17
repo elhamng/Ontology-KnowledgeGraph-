@@ -6,7 +6,30 @@ This blog series explains how to build **semantic data systems** for healthcare 
 
 ---
 
-## Posts in This Series
+## 🚀 START HERE: Comprehensive Guide
+
+### **00 — The Complete Guide to Building Semantic Data Systems**
+**Length**: ~15,000 words | **Level**: Beginner to Advanced  
+**What you'll learn**: Everything from RDF triples to production architecture, data federation, SPARQL queries, and real-world lessons learned
+
+**Covers:**
+- Part 1: RDF and OWL Foundations (URIs, triples, classes, properties)
+- Part 2: System Architecture (stores, query engines, SPARQL, inference)
+- Part 3: Data Transformation (R2RML, SQL-to-RDF conversion)
+- Part 4: Data Federation (merging multiple sources via URIs)
+- Part 5: Semantic Models (resolving meaning conflicts)
+- Part 6: Complete Implementation Pipeline
+- Part 7: Production Gotchas and Lessons Learned
+- Part 8: The Vision and Why It Matters
+- Part 9: Getting Started Guide
+
+**When to read**: First! This is the master guide. Read it end-to-end for the full picture, then dive into individual posts for deeper dives.
+
+**Best for**: Anyone building systems with multiple data sources, or learning semantic web technologies from scratch.
+
+---
+
+## Posts in This Series (Deep Dives)
 
 ### **01 — Semantic Web Foundations: RDF, OWL, and Healthcare Data Integration**
 **Length**: ~2,500 words | **Level**: Beginner  
@@ -66,12 +89,47 @@ This blog series explains how to build **semantic data systems** for healthcare 
 
 ---
 
+### **06 — Why Do We Need Models? A Beginner's Guide to the Semantic Web**
+**Length**: ~1,800 words | **Level**: Beginner-Friendly  
+**What you'll learn**: Why models matter, the four layers of the Semantic Web, when to use each layer
+
+**Key concepts**:
+- What a model is (a shared blueprint)
+- 3 reasons models matter (communication, prediction, multi-perspective)
+- 4 layers: RDF (facts) → RDFS (types) → SHACL (validation) → OWL (reasoning)
+- Real hospital example showing all layers in action
+
+**When to read**: You want a simple, comprehensive explanation of why Semantic Web exists (read BEFORE diving into technical details)
+
+---
+
+### **07 — Linked Data on the Web: Publishing RDF as Open Data**
+**Length**: ~4,000 words | **Level**: Intermediate  
+**What you'll learn**: Publishing your RDF data as linked data, URI dereferencing, content negotiation, designing stable URIs
+
+**Key concepts**:
+- Web of Data vs. Data on the Web (files don't link automatically)
+- HTTP URIs as both identifiers and locators
+- The three rules of linked data (use URIs, publish RDF, link to other URIs)
+- Hash (#) vs Slash (/) URI patterns
+- Ratatouille metaphor: prepare separately, merge, reuse as ingredient
+- Domain persistence (why PURL.org matters)
+- SPARQL federation across multiple endpoints
+- Linked Data Platform (LDP) and REST for data modification
+
+**Real examples**: DBpedia, UniProt, Wikidata—how they make data discoverable
+
+**When to read**: You've built an internal RDF system and now want to expose it publicly so others can link to it
+
+---
+
 ## How to Use This Series
 
 ### For Beginners
-Read in order: **01 → 02 → 03 → 04 → 05**
+Read in order: **06 → 01 → 02 → 03 → 04 → 05 → 07**
 
-Takes ~2-3 hours to understand the full picture of semantic data systems.
+Start with 06 for the "why," then move to 01 for the "how," and end with 07 to learn how to publish your work publicly.
+Takes ~3-4 hours to understand the full picture of semantic data systems and linked data publishing.
 
 ### For Practitioners
 Start with the post matching your current problem:
@@ -80,6 +138,7 @@ Start with the post matching your current problem:
 - **"I have SQL tables I need to map"** → Read **03**
 - **"I need to validate data"** → Read **04**
 - **"I'm about to start this journey"** → Read **05** first
+- **"I want to publish my data publicly"** → Read **07**
 
 ### For Managers/Architects
 Read **05 (Lessons Learned)** for realistic timelines and ROI expectations.
@@ -159,6 +218,97 @@ A: Python (3.9+), git, a text editor, and a SQL Server or PostgreSQL instance. N
 A: See **Post 01** for detailed comparison of SKOS, Dublin Core, FOAF, and OWL.
 
 ---
+
+## Reading Path by Role
+
+### For Data Engineers/Architects
+```
+→ Start: Comprehensive Guide (00)
+→ Then: 01 (Foundations) + 02 (Pipeline Architecture)
+→ Deep dive: 03 (CDM Mapping) + 04 (Validation)
+→ Reality check: 05 (Lessons Learned)
+```
+
+### For Data Scientists/Analysts
+```
+→ Start: Comprehensive Guide (00) - Section 2, 4, 8
+→ Then: 04 (Validation Dashboard)
+→ Practice: SPARQL queries on Wikidata
+→ Explore: 06 (Why Models Matter)
+```
+
+### For Product Managers/Stakeholders
+```
+→ Start: Comprehensive Guide (00) - Section 8, 9
+→ Then: 05 (Lessons Learned) - ROI and timelines
+→ Skim: 04 (Validation Dashboard) - see the UI
+```
+
+### For New Team Members
+```
+→ Start: 06 (Why Models Matter) - conceptual overview
+→ Then: Comprehensive Guide (00) - everything
+→ Then: Individual posts (01-05) as reference
+```
+
+---
+
+## How This Series Connects to Academic Work
+
+If you're also exploring Semantic Web theory:
+
+| Blog Post | Academic Background |
+|-----------|-------------------|
+| 00 (This Comprehensive Guide) | Architecture overview; combines all layers |
+| 01 (Foundations) | RDF specification (W3C), URIs (RFC 3986), OWL (W3C) |
+| 02 (Pipeline) | Software engineering, automated code generation |
+| 03 (CDM Mapping) | Schema matching, ontology alignment problems |
+| 04 (Dashboard) | Data quality metrics, user interaction design |
+| 05 (Lessons) | Practical software engineering patterns |
+| 06 (Why Models) | Knowledge representation, conceptual modeling |
+
+---
+
+## Contributing
+
+Found an error? Have a question? Want to add a section?
+
+This series lives in the [Ontology-KnowledgeGraph repository](). Issues, PRs, and discussions are welcome.
+
+---
+
+## License
+
+All blog posts and code examples are published under the MIT License. Feel free to use, modify, and distribute, with attribution.
+
+---
+
+## Changelog
+
+### Version 2.0 (Oct 2026)
+- ✨ Added Comprehensive Guide (Post 00) synthesizing all 6 posts + new material
+- ✨ Integrated reading notes from Chapter 4 (System Architecture)
+- ✨ Added production gotchas and lessons learned
+- 📝 Reorganized for better reading flow
+- 🔗 Added cross-references between posts
+
+### Version 1.0 (Original)
+- Posts 01-06 covering core topics
+
+---
+
+## Next Steps
+
+1. **Read the Comprehensive Guide** (00-comprehensive-guide-to-semantic-web-systems.md)
+2. **Pick your role** and follow the recommended reading path above
+3. **Get your hands dirty**: Convert a CSV to RDF manually
+4. **Join the community**: Attend W3C talks, follow semantic web forums
+5. **Build something**: Start small with a proof-of-concept in your domain
+
+---
+
+**Questions about this series?** Open an issue.  
+**Ready to learn?** Start with Post 00.
 
 ## Contact & Feedback
 
