@@ -68,7 +68,10 @@ Excel Indicator Reference (indicator_concepts_full.xlsx)
 
 #### **The Problem**
 You have:
-- A relational Common Data Model (CDM) with 13 tables (Employee, EmploymentAgreement, NursingProcess, etc.)
+- A relational Common Data Model (CDM) with 13 tables:
+  - HR: Employee, EmploymentAgreement, JobRole, WorkedHours, PaidHours, SickLeave
+  - Care: Client, NursingProcess, HousingUnit, CareClaim
+  - Finance and organisation: FinancialPosting, CostCentreStructure, PostcodeRegion
 - An OWL ontology describing healthcare/personnel/financial concepts
 - Multiple stakeholders (HR system users, project managers, finance team) who need to understand how relational tables map to semantic concepts
 
